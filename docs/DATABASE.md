@@ -14,7 +14,7 @@ Proyecto de Supabase compartido con la app de préstamos. Tablas de esta app (pr
 `id` bigint PK (la base lo genera), `creado` timestamptz default now(), `version` integer, `json` jsonb. Una copia por día por dispositivo; la app conserva las 10 más recientes.
 
 ## Permisos (RLS activado en ambas tablas)
-Una sola política por tabla, «solo cuenta aportaciones»: permite todo (`ALL`) al rol `authenticated` únicamente si el correo de la sesión es el de la cuenta de Aportaciones. Las demás cuentas del proyecto (préstamos, socio, tienda) no pueden leer ni escribir. No hay triggers ni funciones propias. Estado verificado el 2026-12-11: 1 fila en `ap_datos` (versión 4, 31 personas) y 1 respaldo.
+Una sola política por tabla («solo cuenta aportaciones»): permite todo (`ALL`) al rol `authenticated` únicamente si el correo de la sesión es el de la cuenta del dueño. Esa misma cuenta es la del dueño en la app de préstamos (verificado el 2026-12-11: el correo aparece en las políticas de `ap_*` y de `prestamos_*`). La segunda cuenta de préstamos y la del socio no pueden leer ni escribir estas tablas. No hay triggers ni funciones propias. Estado verificado el 2026-12-11: 1 fila en `ap_datos` (versión 4, 31 personas) y 1 respaldo.
 
 ## Forma del JSON
 ```
