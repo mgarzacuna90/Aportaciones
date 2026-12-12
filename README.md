@@ -4,6 +4,7 @@ App web (HTML + CSS + JavaScript, sin framework ni build) para llevar proyectos 
 
 - Frontend: sitio estático en GitHub Pages. Entrada única: `index.html`.
 - Datos: se guardan como un solo documento JSON (`{people, projects}`) en el navegador (`localStorage`, clave `aportes`) y en Supabase (tabla `ap_datos`, fila 1). Respaldos diarios en `ap_respaldos` (los últimos 10).
+- Personas: la lista de personas es compartida con las demás apps (tabla `personas`). Agregar, editar o quitar personas exige internet; lo demás funciona sin conexión.
 - Acceso: solo la cuenta del dueño en Supabase (la misma que usa como dueño en la app de préstamos). La segunda cuenta de préstamos y la del socio no pueden leer estos datos.
 - Librerías externas: jsPDF (reporte PDF) y supabase-js, desde CDN.
 - Sin `package.json` ni build. Pruebas con Node (sin dependencias): `node tests/estructura.test.js` y `node tests/logica.test.js`.
@@ -16,6 +17,7 @@ js/nucleo/    estado.js            datos en memoria, utilidades y cálculos (pai
               modales.js           ventanas emergentes y el formulario genérico sheet()
               render.js            render(): portada o proyecto abierto
               nube.js              sincronización con Supabase (login, pull, push, respaldos)
+              personas_nube.js     lista compartida de personas (tabla `personas`): sincronizar, alta, edición y baja
 js/vistas/    inicio.js            portada: proyectos, pendientes por persona, registros rápidos
               proyecto.js          pantalla de un proyecto (resumen, participantes, abonos, gastos)
 js/acciones/  personas, configuracion, proyectos, abonos, gastos, tareas, pendientes
