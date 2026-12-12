@@ -1,4 +1,4 @@
-async function getC(){for(let i=0;i<30;i++){if(window.claude&&window.claude.use){try{return await window.claude.use('downloads')}catch(x){return null}}await new Promise(r=>setTimeout(r,100))}return null}
+async function getC(){for(let i=0;i<3;i++){if(window.claude&&window.claude.use){try{return await window.claude.use('downloads')}catch(x){return null}}await new Promise(r=>setTimeout(r,100))}return null}
 async function dl(name,data){const d=await getC();if(d){try{await d.save({filename:name,data})}catch(x){if(x&&x.code!=='declined')alert('No se pudo descargar: '+(x.message||x.code))}return}
   try{const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(x){alert('No se pudo descargar en esta vista. Abre la app desde el enlace de claude.ai.')}}
 function exportDB(){dl('aportaciones-respaldo-'+today()+'.json',JSON.stringify(db))}
