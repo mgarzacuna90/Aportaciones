@@ -12,7 +12,7 @@ App web de proyectos con aportaciones (HTML/CSS/JS sin build + Supabase). Quien 
 - **Orden de carga:** el de los `<script>` de `index.html`; `js/nucleo/estado.js` primero, `js/nucleo/nube.js` y `js/arranque.js` al final. Los scripts comparten el ámbito global; una función nueva debe ir en el archivo de su carpeta y el archivo nuevo, en `index.html`.
 - **Mover o renombrar un archivo** es un cambio aparte de modificar su contenido: nunca las dos cosas a la vez.
 - **Los datos son un solo JSON** (`people` y `projects`). Un cambio en su forma se hace con compatibilidad hacia atrás (los datos ya guardados no traen los campos nuevos) y se documenta en `docs/DATABASE.md`.
-- **Supabase:** no cambiar tablas ni permisos sin autorización explícita; cambios primero con SQL para deshacer. La tabla `ap_datos` solo debe ser legible por la cuenta de Aportaciones.
+- **Supabase:** no cambiar tablas ni permisos sin autorización explícita; cambios primero con SQL para deshacer. Las tablas `ap_` solo deben ser legibles por la cuenta del dueño.
 - **Seguridad:** nunca escribir contraseñas, correos reales ni claves `service_role` en el repositorio (es público). La clave `sb_publishable_…` es pública por diseño.
 - **Datos personales:** no escribir nombres ni teléfonos reales en código, pruebas ni documentos.
 - **Antes de acciones destructivas** (importar un respaldo, borrar proyectos, vaciar tablas): avisar del riesgo y hacer respaldo primero.

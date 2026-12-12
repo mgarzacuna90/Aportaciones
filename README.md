@@ -4,7 +4,7 @@ App web (HTML + CSS + JavaScript, sin framework ni build) para llevar proyectos 
 
 - Frontend: sitio estático en GitHub Pages. Entrada única: `index.html`.
 - Datos: se guardan como un solo documento JSON (`{people, projects}`) en el navegador (`localStorage`, clave `aportes`) y en Supabase (tabla `ap_datos`, fila 1). Respaldos diarios en `ap_respaldos` (los últimos 10).
-- Acceso: una sola cuenta de Supabase, la de Aportaciones (las demás cuentas no pueden leer estos datos).
+- Acceso: solo la cuenta del dueño en Supabase (la misma que usa como dueño en la app de préstamos). La segunda cuenta de préstamos y la del socio no pueden leer estos datos.
 - Librerías externas: jsPDF (reporte PDF) y supabase-js, desde CDN.
 - Sin `package.json` ni build. Pruebas con Node (sin dependencias): `node tests/estructura.test.js` y `node tests/logica.test.js`.
 
