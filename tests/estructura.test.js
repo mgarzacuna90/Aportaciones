@@ -12,8 +12,8 @@ const scripts = [...idx.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1])
 const estilos = [...idx.matchAll(/<link[^>]*\shref="([^"]+)"[^>]*>/g)].filter(m => /rel="stylesheet"/.test(m[0])).map(m => m[1]).filter(local).map(limpia);
 const listar = (dir, ext) => fs.readdirSync(path.join(RAIZ, dir), { recursive: true }).filter(f => f.endsWith(ext)).map(f => (dir + '/' + f).replace(/\\/g, '/'));
 
-t('index.html: cada script y hoja de estilos local existe', () => { [...scripts, ...estilos].forEach(f => assert.ok(fs.existsSync(path.join(RAIZ, f)), 'falta ' + f)); assert.ok(scripts.length >= 16 && estilos.length === 1) });
-t('orden de carga: estado.js primero y arranque.js al final (nube.js justo antes)', () => { assert.strictEqual(scripts[0], 'js/nucleo/estado.js'); assert.strictEqual(scripts[scripts.length - 1], 'js/arranque.js'); assert.strictEqual(scripts[scripts.length - 2], 'js/nucleo/nube.js') });
+t('index.html: cada script y hoja de estilos local existe', () => { [...scripts, ...estilos].forEach(f => assert.ok(fs.existsSync(path.join(RAIZ, f)), 'falta ' + f)); assert.ok(scripts.length >= 17 && estilos.length === 1) });
+t('orden de carga: estado.js primero y arranque.js al final (nube.js y personas_nube.js justo antes)', () => { assert.strictEqual(scripts[0], 'js/nucleo/estado.js'); assert.strictEqual(scripts[scripts.length - 1], 'js/arranque.js'); assert.strictEqual(scripts[scripts.length - 2], 'js/nucleo/personas_nube.js'); assert.strictEqual(scripts[scripts.length - 3], 'js/nucleo/nube.js') });
 t('las librerías externas (jsPDF y Supabase) se cargan antes que el código propio', () => { const i = idx.indexOf('jspdf'), j = idx.indexOf('supabase-js'), k = idx.indexOf('js/nucleo/estado.js'); assert.ok(i > 0 && j > 0 && i < k && j < k) });
 t('no se carga dos veces el mismo archivo', () => assert.strictEqual(new Set(scripts).size, scripts.length));
 t('todo .js de js/ está cargado por index.html (no hay archivos sueltos)', () => assert.deepStrictEqual(listar('js', '.js').filter(f => !scripts.includes(f)), []));

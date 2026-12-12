@@ -10,15 +10,16 @@ const pend = [];
 const t = (n, f) => { const bien = () => { ok++; console.log('  ok   ' + n) }, falla = e => { mal++; console.log('  FALLA ' + n + '\n       ' + e.message) };
   try { const r = f(); if (r && r.then) pend.push(r.then(bien, falla)); else bien() } catch (e) { falla(e) } };
 
-function crear(db0, Fecha) {
+function crear(db0, Fecha, extra) {
+  const alertas = [];
   const app = { innerHTML: '' }, el = () => ({ style: {}, classList: { add() {} }, appendChild() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [], setAttribute() {} });
   const store = db0 ? { aportes: JSON.stringify(db0) } : {};
   const doc = { querySelector: s => s === '#app' ? app : null, getElementById: () => null, createElement: el, body: { appendChild() {} }, title: '', addEventListener() {}, hidden: false };
   const ctx = vm.createContext({ document: doc, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v } }, history: { pushState() {} },
-    addEventListener() {}, alert() {}, confirm: () => true, console, setTimeout, clearTimeout, URL, Blob, FileReader: function () {}, Image: function () {}, ...(Fecha ? { Date: Fecha } : {}) });
+    addEventListener() {}, alert: m => alertas.push(m), confirm: () => true, console, setTimeout, clearTimeout, URL, Blob, FileReader: function () {}, Image: function () {}, ...(Fecha ? { Date: Fecha } : {}), ...(extra || {}) });
   ctx.window = ctx;
   orden.forEach(f => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), ctx, { filename: f }));
-  return { ctx, app, run: c => vm.runInContext(c, ctx) };
+  return { ctx, app, alertas, run: c => vm.runInContext(c, ctx) };
 }
 const demo = () => ({ people: [{ id: 'a', name: 'Ana', tel: '' }, { id: 'b', name: 'Beto', tel: '' }, { id: 'c', name: 'Carla', tel: '' }],
   projects: [
@@ -45,10 +46,75 @@ t('render: con un proyecto abierto pinta el proyecto y cambia el título; sin pr
 t('e: escapa HTML y pname devuelve (eliminado) si la persona ya no existe', () => { assert.strictEqual(A.run('e(' + JSON.stringify('<b>"&') + ')'), '&lt;b&gt;&quot;&amp;'); assert.strictEqual(A.run("pname('zzz')"), '(eliminado)') });
 t('sortP: ordena personas por nombre en español', () => { const B = crear({ people: [{ id: '1', name: 'Zoe' }, { id: '2', name: 'Álvaro' }, { id: '3', name: 'Beto' }], projects: [] }); B.run('sortP()'); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.people.map(p=>p.name))')), ['Álvaro', 'Beto', 'Zoe']) });
 t('save: guarda en localStorage (clave aportes)', () => { const B = crear(demo()); B.run("db.projects[0].name='Cambiada';save()"); assert.ok(JSON.parse(B.ctx.localStorage.getItem('aportes')).projects[0].name === 'Cambiada') });
-t('delPerson: quita a la persona de la lista y de los proyectos, pero conserva sus abonos', () => { const B = crear(demo()); B.run("delPerson('a')"); assert.strictEqual(B.run('db.people.length'), 2); assert.ok(!B.run("db.projects[0].members").includes('a')); assert.strictEqual(B.run("db.projects[0].pays.filter(x=>x.pid==='a').length"), 1); assert.strictEqual(B.run("pname('a')"), '(eliminado)') });
 t('delPay y delExp: eliminan solo el registro indicado', () => { const B = crear(demo()); B.run("V.pid='p1'"); B.run("delPay('x1')"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects[0].pays.map(x=>x.id))')), ['x2', 'x3']); B.run("delExp('g1')"); assert.strictEqual(B.run('db.projects[0].exps.length'), 0) });
 t('delProj: elimina el proyecto abierto y regresa a la portada', () => { const B = crear(demo()); B.run("V.pid='p2';delProj()"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects.map(p=>p.id))')), ['p1']); assert.strictEqual(B.run('V.pid'), null) });
 t('sin conexión a Supabase (sb nulo) la app no se rompe: cloudInit avisa modo local', () => { const B = crear(demo()); assert.strictEqual(B.run('sb'), null) });
+// ---- Lista compartida de personas (tabla "personas"): Supabase simulado en memoria
+function fakeSb(personas, datos) {
+  const tablas = { personas, ap_datos: [{ id: 1, json: datos, version: 1 }], ap_respaldos: [] }, log = [];
+  const q = tabla => { let op = 'select', filtros = [], payload = null, uno = false;
+    const b = { select() { return b }, insert(o) { op = 'insert'; payload = o; return b }, update(o) { op = 'update'; payload = o; return b },
+      eq(c, v) { filtros.push(r => r[c] === v); return b }, order() { return b }, range() { return b }, in() { return b }, delete() { return b }, single() { uno = true; return b },
+      then(res, rej) { run().then(res, rej) } };
+    async function run() { const filas = tablas[tabla] || [], f = r => filtros.every(g => g(r));
+      if (op === 'insert') { const n = { id: 'uuid-' + (filas.length + 1), activo: true, ...payload }; filas.push(n); log.push(['insert', tabla, payload]); return { data: uno ? n : [n], error: null } }
+      if (op === 'update') { const t = filas.filter(f); t.forEach(r => Object.assign(r, payload)); log.push(['update', tabla, payload]); return { data: t.map(r => ({ ...r })), error: null } }
+      const t = filas.filter(f).map(r => ({ ...r })); return { data: uno ? (t[0] || null) : t, error: uno && !t[0] ? { message: 'no rows' } : null } }
+    return b };
+  return { from: q, auth: { getSession: async () => ({ data: { session: { user: {} } } }) }, tablas, log };
+}
+const filasP = () => [
+  { id: 'u1', nombre: 'Ana María', telefono: '6410000001', activo: true, id_aportaciones: 'a' },
+  { id: 'u2', nombre: 'Beto', telefono: '6410000002', activo: true, id_aportaciones: 'b' },
+  { id: 'u3', nombre: 'Carla', telefono: '', activo: true, id_aportaciones: 'c' },
+  { id: 'u4', nombre: 'Daniel Nuevo', telefono: '6410000004', activo: true, id_aportaciones: null }];
+async function crearNube(personas, extra) { const fake = fakeSb(personas, demo()); const B = crear(demo(), undefined, { supabase: { createClient: () => fake }, ...(extra || {}) }); await new Promise(r => setTimeout(r, 30)); B.fake = fake; return B }
+
+t('personas: al sincronizar, actualiza nombre y teléfono, enlaza el pid y agrega a quien venga de otra app', async () => {
+  const B = await crearNube(filasP()); const g = JSON.parse(B.run('JSON.stringify(db.people.map(p=>[p.id,p.pid,p.name,p.tel]))'));
+  assert.deepStrictEqual(g, [['a', 'u1', 'Ana María', '6410000001'], ['b', 'u2', 'Beto', '6410000002'], ['c', 'u3', 'Carla', ''], ['u4', 'u4', 'Daniel Nuevo', '6410000004']]) });
+t('personas: una persona desactivada se quita de la lista, salvo que siga en un proyecto', async () => {
+  const f = filasP(); f[1].activo = false; f[3].activo = false; // Beto está en el proyecto Fiesta; Daniel no existe localmente
+  const B = await crearNube(f); B.run("db.projects.forEach(p=>p.members=p.members.filter(i=>i!=='a'))");
+  const ids = JSON.parse(B.run('JSON.stringify(db.people.map(p=>p.id))')); assert.ok(ids.includes('b') && !ids.includes('u4')) });
+t('personas: si no se puede leer la lista compartida, la app sigue con su copia local', async () => {
+  const fake = fakeSb([], demo()); const f0 = fake.from; fake.from = tabla => tabla === 'personas' ? { select() { return Promise.resolve({ data: null, error: { message: 'sin permiso' } }) } } : f0(tabla);
+  const B = crear(demo(), undefined, { supabase: { createClient: () => fake } }); await new Promise(r => setTimeout(r, 30));
+  assert.strictEqual(B.run('db.people.length'), 3) });
+t('personas: dar de alta crea la fila compartida con el id local y devuelve su pid', async () => {
+  const B = await crearNube(filasP()); const pid = await B.run("personaAlta('xyz','Zeta Nueva','6419999999')");
+  assert.strictEqual(typeof pid, 'string'); const ins = B.fake.log.filter(l => l[0] === 'insert' && l[1] === 'personas').pop()[2];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ins)), { nombre: 'Zeta Nueva', telefono: '6419999999', id_aportaciones: 'xyz' }) });
+t('personas: no deja dar de alta con un teléfono que ya existe en la lista compartida', async () => {
+  const B = await crearNube(filasP()); const antes = B.fake.log.length; const r = await B.run("personaAlta('xyz','Otra','6410000001')");
+  assert.strictEqual(r, null); assert.strictEqual(B.fake.log.length, antes); assert.ok(B.alertas.some(a => a.includes('Ya existe una persona con ese teléfono'))) });
+t('personas: editar actualiza la fila compartida; con teléfono repetido no deja', async () => {
+  const B = await crearNube(filasP());
+  assert.strictEqual(await B.run("personaEditar(db.people.find(p=>p.id==='a'),'Ana María López','6410000011')"), true);
+  assert.deepStrictEqual([B.fake.tablas.personas[0].nombre, B.fake.tablas.personas[0].telefono], ['Ana María López', '6410000011']);
+  assert.strictEqual(await B.run("personaEditar(db.people.find(p=>p.id==='b'),'Beto','6410000004')"), false) });
+t('personas: quitar desactiva la fila (no la borra) y delPerson conserva los abonos', async () => {
+  const B = await crearNube(filasP()); await B.run("delPerson('a')");
+  assert.strictEqual(B.fake.tablas.personas[0].activo, false); assert.strictEqual(B.fake.tablas.personas.length, 4);
+  assert.strictEqual(B.run('db.people.length'), 3); assert.strictEqual(B.run("db.projects[0].pays.filter(x=>x.pid==='a').length"), 1); assert.ok(!B.run('db.projects[0].members').includes('a')) });
+t('personas: sin internet no deja agregar, editar ni quitar (y no cambia nada)', async () => {
+  const B = await crearNube(filasP(), { navigator: { onLine: false } }); const antes = B.fake.log.length;
+  assert.strictEqual(await B.run("personaAlta('q','Q','6411111111')"), null);
+  assert.strictEqual(await B.run("personaEditar(db.people[0],'X','')"), false);
+  await B.run("delPerson('b')"); assert.strictEqual(B.fake.log.length, antes); assert.strictEqual(B.run("db.people.some(p=>p.id==='b')"), true);
+  assert.ok(B.alertas.filter(a => a.includes('necesitas conexión a internet')).length >= 3) });
+t('personas: sin Supabase (modo local) tampoco deja quitar personas', () => { const B = crear(demo()); B.run("delPerson('a')"); return new Promise(r => setTimeout(r, 20)).then(() => { assert.strictEqual(B.run('db.people.length'), 3); assert.ok(B.alertas.some(a => a.includes('necesitas conexión'))) }) });
+t('telNorm: deja 10 dígitos, quita +52 y símbolos, acepta vacío y rechaza otros largos', () => { const B = crear(demo());
+  assert.strictEqual(B.run("telNorm('+52 (641) 123-4567')"), '6411234567'); assert.strictEqual(B.run("telNorm('')"), ''); assert.strictEqual(B.run("telNorm('123')"), null); assert.ok(B.alertas.some(a => a.includes('10 dígitos'))) });
+t('sheet: espera a que termine un guardado asíncrono y solo cierra si no devolvió false', async () => {
+  const nodo = () => ({ onclick: null, disabled: false, value: ' x ', files: [], style: {} });
+  const B = crear(demo()); const ok = nodo(), no = nodo(); const el = { className: '', style: {}, classList: { add() {} }, appendChild() {}, remove() {}, querySelectorAll: () => [], setAttribute() {}, querySelector: s => s === '#ok' ? ok : s === '#no' ? no : nodo() };
+  B.ctx.document.createElement = () => el;
+  B.run("window._r=null;sheet('t',[{l:'A'}],()=>new Promise(r=>setTimeout(()=>r(false),10)))"); const antes = B.run('OV.length');
+  const p = ok.onclick(); assert.strictEqual(ok.disabled, true, 'el botón debe bloquearse mientras guarda'); await p;
+  assert.strictEqual(ok.disabled, false); assert.strictEqual(B.run('OV.length'), antes, 'con false no cierra');
+  B.run("sheet('t',[{l:'A'}],()=>new Promise(r=>setTimeout(()=>r(undefined),10)))"); const n2 = B.run('OV.length'); await ok.onclick(); assert.strictEqual(B.run('OV.length'), n2 - 1, 'sin false sí cierra') });
+
 // México está en UTC−6: a las 9:30 pm del 11 de diciembre ya es 12 en UTC, pero la fecha por defecto debe ser la local (11)
 class Noche extends Date { constructor(...a) { if (a.length) super(...a); else super('2026-12-12T03:30:00Z') } getTimezoneOffset() { return 360 } }
 t('today: usa la fecha local, no la UTC (9:30 pm del 11 en México sigue siendo 11)', () => { const B = crear(demo(), Noche); assert.strictEqual(B.run('today()'), '2026-12-11') });
