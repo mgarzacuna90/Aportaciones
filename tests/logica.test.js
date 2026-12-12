@@ -6,14 +6,16 @@ const RAIZ = path.join(__dirname, '..');
 const idx = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
 const orden = [...idx.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1]).filter(u => !/^(https?:)?\/\//.test(u)).map(u => u.replace(/\?.*$/, ''));
 let ok = 0, mal = 0;
-const t = (n, f) => { try { f(); ok++; console.log('  ok   ' + n) } catch (e) { mal++; console.log('  FALLA ' + n + '\n       ' + e.message) } };
+const pend = [];
+const t = (n, f) => { const bien = () => { ok++; console.log('  ok   ' + n) }, falla = e => { mal++; console.log('  FALLA ' + n + '\n       ' + e.message) };
+  try { const r = f(); if (r && r.then) pend.push(r.then(bien, falla)); else bien() } catch (e) { falla(e) } };
 
-function crear(db0) {
+function crear(db0, Fecha) {
   const app = { innerHTML: '' }, el = () => ({ style: {}, classList: { add() {} }, appendChild() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [], setAttribute() {} });
   const store = db0 ? { aportes: JSON.stringify(db0) } : {};
   const doc = { querySelector: s => s === '#app' ? app : null, getElementById: () => null, createElement: el, body: { appendChild() {} }, title: '', addEventListener() {}, hidden: false };
   const ctx = vm.createContext({ document: doc, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v } }, history: { pushState() {} },
-    addEventListener() {}, alert() {}, confirm: () => true, console, setTimeout, clearTimeout, URL, Blob, FileReader: function () {}, Image: function () {} });
+    addEventListener() {}, alert() {}, confirm: () => true, console, setTimeout, clearTimeout, URL, Blob, FileReader: function () {}, Image: function () {}, ...(Fecha ? { Date: Fecha } : {}) });
   ctx.window = ctx;
   orden.forEach(f => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), ctx, { filename: f }));
   return { ctx, app, run: c => vm.runInContext(c, ctx) };
@@ -47,4 +49,9 @@ t('delPerson: quita a la persona de la lista y de los proyectos, pero conserva s
 t('delPay y delExp: eliminan solo el registro indicado', () => { const B = crear(demo()); B.run("V.pid='p1'"); B.run("delPay('x1')"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects[0].pays.map(x=>x.id))')), ['x2', 'x3']); B.run("delExp('g1')"); assert.strictEqual(B.run('db.projects[0].exps.length'), 0) });
 t('delProj: elimina el proyecto abierto y regresa a la portada', () => { const B = crear(demo()); B.run("V.pid='p2';delProj()"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects.map(p=>p.id))')), ['p1']); assert.strictEqual(B.run('V.pid'), null) });
 t('sin conexión a Supabase (sb nulo) la app no se rompe: cloudInit avisa modo local', () => { const B = crear(demo()); assert.strictEqual(B.run('sb'), null) });
-console.log(`\n${ok} ok, ${mal} fallas`); process.exit(mal ? 1 : 0);
+// México está en UTC−6: a las 9:30 pm del 11 de diciembre ya es 12 en UTC, pero la fecha por defecto debe ser la local (11)
+class Noche extends Date { constructor(...a) { if (a.length) super(...a); else super('2026-12-12T03:30:00Z') } getTimezoneOffset() { return 360 } }
+t('today: usa la fecha local, no la UTC (9:30 pm del 11 en México sigue siendo 11)', () => { const B = crear(demo(), Noche); assert.strictEqual(B.run('today()'), '2026-12-11') });
+t('today: de día coincide con la fecha del día', () => { class Dia extends Date { constructor(...a) { if (a.length) super(...a); else super('2026-12-11T18:00:00Z') } getTimezoneOffset() { return 360 } } assert.strictEqual(crear(demo(), Dia).run('today()'), '2026-12-11') });
+t('getC: sin la herramienta de descargas de claude.ai no espera más de 1 segundo', async () => { const B = crear(demo()); const t0 = Date.now(); const r = await B.run('getC()'); assert.strictEqual(r, null); assert.ok(Date.now() - t0 < 1000, 'tardó ' + (Date.now() - t0) + ' ms') });
+Promise.all(pend).then(() => { console.log(`\n${ok} ok, ${mal} fallas`); process.exit(mal ? 1 : 0) });
