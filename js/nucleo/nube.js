@@ -27,8 +27,9 @@ async function cloudPull(){
   CV=data.version;const j=data.json||{};
   if((j.people||[]).length||(j.projects||[]).length){
     db=j;db.people=db.people||[];db.projects=db.projects||[];sortP();
+    const ch=await syncPersonas();
     try{localStorage.setItem('aportes',JSON.stringify(db));localStorage.setItem('seed3','1')}catch(x){}
-    render();stat('Sincronizado ✓')
+    render();stat('Sincronizado ✓');if(ch)cloudSched()
   }else cloudPush()
 }
 function cloudSched(){clearTimeout(CT);stat('Guardando…');CT=setTimeout(cloudPush,1500)}

@@ -19,7 +19,8 @@ function sheet(title,fields,cb){
     for(let i=0;i<fields.length;i++){const f=fields[i];
       if(f.t==='checks')out.push([...o.querySelectorAll(`[data-i="${i}"]:checked`)].map(x=>x.value));
       else{const el=o.querySelector(`[data-i="${i}"]`);out.push(f.t==='file'?(el.files[0]?await img(el.files[0]):''):el.value.trim())}}
-    if(cb(out)!==false){closeOv(o);save();render()}};
+    const bt=o.querySelector('#ok');bt.disabled=true;let r;try{r=await cb(out)}finally{bt.disabled=false}
+    if(r!==false){closeOv(o);save();render()}};
 }
 function filterCk(i){const q=i.value.toLowerCase().trim();i.parentNode.querySelectorAll('.ck').forEach(r=>r.style.display=r.dataset.n.includes(q)?'':'none')}
 function allCk(b){const c=[...b.parentNode.querySelectorAll('.ck')].filter(r=>r.style.display!=='none');const on=c.some(r=>!r.querySelector('input').checked);c.forEach(r=>r.querySelector('input').checked=on)}
