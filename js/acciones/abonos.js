@@ -1,0 +1,5 @@
+function addPay(){const p=P();if(!p.members.length)return alert('Primero agrega participantes al proyecto.');
+  sheet('Registrar abono',[{l:'Participantes',t:'checks',o:mem(p).map(id=>({id,name:pname(id)}))},{l:'Cantidad por participante',t:'number'},{l:'Fecha',t:'date',v:today()},{l:'Comprobante (imagen, opcional)',t:'file'}],([ids,a,d,im])=>{if(!ids.length)return alert('Selecciona al menos un participante.'),false;if(!+a)return false;ids.forEach(i=>p.pays.push({id:uid(),pid:i,amt:+a,date:d||today(),img:im}))})}
+function editPay(id){const p=P(),a=p.pays.find(x=>x.id===id);if(!a)return;const ids=[...new Set([...p.members,a.pid])];
+  sheet('Editar abono',[{l:'Participante',t:'select',o:ids.map(i=>({id:i,name:pname(i)})),v:a.pid},{l:'Cantidad',t:'number',v:a.amt},{l:'Fecha',t:'date',v:a.date},{l:'Cambiar comprobante (opcional)',t:'file'}],([i,n,d,im])=>{if(!+n)return false;a.pid=i;a.amt=+n;a.date=d||a.date;if(im)a.img=im})}
+function delPay(id){if(confirm('¿Eliminar este abono?')){const p=P();p.pays=p.pays.filter(x=>x.id!==id);save();render()}}
