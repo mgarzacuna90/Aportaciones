@@ -4,7 +4,7 @@ App web de proyectos con aportaciones (HTML/CSS/JS sin build + Supabase). Quien 
 
 ## Antes de tocar nada
 1. Lee `README.md` y los documentos de `docs/` que apliquen. Si el documento y el código no coinciden, **manda el código y la base**.
-2. Corre `node tests/estructura.test.js` y `node tests/logica.test.js` y apunta cuántas pasan (base al 2026-12-11: 10 y 19, 0 fallas).
+2. Corre `node tests/estructura.test.js` y `node tests/logica.test.js` y apunta cuántas pasan (base al 2026-12-12: 10 y 22, 0 fallas).
 3. No supongas ni inventes: separa lo verificado en el código, lo verificado en la base y lo no verificado.
 
 ## Reglas del proyecto
