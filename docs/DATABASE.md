@@ -1,0 +1,33 @@
+# Base de datos (Supabase)
+
+Proyecto de Supabase compartido con la app de préstamos. Tablas de esta app (prefijo `ap_`), documentadas el 2026-12-11 con consultas de solo lectura a la base real:
+
+## `ap_datos` (una sola fila)
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | integer, PK | siempre 1 (`CHECK id = 1`) |
+| `json` | jsonb, no nulo | `{people:[…], projects:[…]}` (ver abajo) |
+| `version` | integer, no nulo, default 1 | sube 1 en cada guardado; evita pisar cambios de otro dispositivo |
+| `updated_at` | timestamptz, no nulo | |
+
+## `ap_respaldos`
+`id` bigint PK (la base lo genera), `creado` timestamptz default now(), `version` integer, `json` jsonb. Una copia por día por dispositivo; la app conserva las 10 más recientes.
+
+## Permisos (RLS activado en ambas tablas)
+Una sola política por tabla, «solo cuenta aportaciones»: permite todo (`ALL`) al rol `authenticated` únicamente si el correo de la sesión es el de la cuenta de Aportaciones. Las demás cuentas del proyecto (préstamos, socio, tienda) no pueden leer ni escribir. No hay triggers ni funciones propias. Estado verificado el 2026-12-11: 1 fila en `ap_datos` (versión 4, 31 personas) y 1 respaldo.
+
+## Forma del JSON
+```
+{ people:   [ {id, name, tel} ],
+  projects: [ {id, name, desc, quota, members:[personId],
+               pays:[{id, pid, amt, date, img}],          // abonos (pid = persona)
+               exps:[{id, date, amt, desc, img}],         // gastos
+               tasks:[{id, text, done, date?}],
+               pendingExps:[{id, text, amt, date}] } ] }  // gastos pendientes
+```
+`img` es una imagen JPEG en base64 (máximo 800 px, calidad 0.6) guardada dentro del propio JSON. Los ids son cadenas aleatorias de 7 caracteres. `tasks` y `pendingExps` pueden faltar en proyectos antiguos (el código lo tolera).
+
+## Respaldo y restauración
+- Automático: `ap_respaldos` (ver arriba).
+- Manual: Configuración → «Descargar base de datos» baja un JSON; «Importar base de datos» lo restaura **reemplazando** todo lo actual (pide confirmación).
+- `supabase/migrations/0001_tablas_existentes.sql` describe cómo se vería la creación de estas tablas; **no se ejecuta** (las tablas ya existen).
