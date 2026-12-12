@@ -1,6 +1,6 @@
 -- 0001_tablas_existentes.sql — DOCUMENTACIÓN. NO EJECUTAR: estas tablas ya existen en el proyecto de Supabase.
 -- Describe, según una revisión de solo lectura hecha el 2026-12-11, cómo están definidas. Sirve para reconstruirlas si algún día hiciera falta.
--- Reemplaza CORREO_DE_APORTACIONES por el correo de la cuenta de Aportaciones (no se escribe aquí porque el repositorio es público).
+-- Reemplaza CORREO_DEL_DUENO por el correo de la cuenta del dueño (no se escribe aquí porque el repositorio es público).
 
 create table public.ap_datos (
   id int primary key default 1 check (id = 1),
@@ -17,9 +17,9 @@ create table public.ap_respaldos (
 alter table public.ap_datos enable row level security;
 alter table public.ap_respaldos enable row level security;
 create policy "solo cuenta aportaciones" on public.ap_datos for all to authenticated
-  using ((auth.jwt() ->> 'email') = any (array['CORREO_DE_APORTACIONES']))
-  with check ((auth.jwt() ->> 'email') = any (array['CORREO_DE_APORTACIONES']));
+  using ((auth.jwt() ->> 'email') = any (array['CORREO_DEL_DUENO']))
+  with check ((auth.jwt() ->> 'email') = any (array['CORREO_DEL_DUENO']));
 create policy "solo cuenta aportaciones" on public.ap_respaldos for all to authenticated
-  using ((auth.jwt() ->> 'email') = any (array['CORREO_DE_APORTACIONES']))
-  with check ((auth.jwt() ->> 'email') = any (array['CORREO_DE_APORTACIONES']));
+  using ((auth.jwt() ->> 'email') = any (array['CORREO_DEL_DUENO']))
+  with check ((auth.jwt() ->> 'email') = any (array['CORREO_DEL_DUENO']));
 insert into public.ap_datos (id) values (1) on conflict do nothing;
