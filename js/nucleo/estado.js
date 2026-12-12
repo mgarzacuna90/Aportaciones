@@ -6,7 +6,7 @@ let V={pid:null,pt:'res',open:''},PQ='';
 const uid=()=>Math.random().toString(36).slice(2,9);
 const m=n=>'$'+(+n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const es=(a,b)=>a.localeCompare(b,'es');
 const sortP=()=>db.people.sort((a,b)=>es(a.name,b.name));
 function save(){try{localStorage.setItem('aportes',JSON.stringify(db))}catch(x){alert('Sin espacio. Descarga un respaldo y elimina comprobantes antiguos.')}if(CV)cloudSched()}
