@@ -1,3 +1,2 @@
 sortP();
-render();
 cloudInit();
