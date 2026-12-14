@@ -11,14 +11,17 @@ function cloudLogin(msg){
   const go=async()=>{const m=o.querySelector('#lgm');m.textContent='Entrando…';
     const {error}=await sb.auth.signInWithPassword({email:o.querySelector('#lge').value.trim(),password:o.querySelector('#lgp').value});
     if(error){m.textContent='No se pudo entrar: '+error.message;return}
-    o.remove();cloudPull()};
+    o.remove();cloudInit()};
   o.querySelector('#lgb').onclick=go;o.querySelector('#lgp').onkeydown=ev=>{if(ev.key==='Enter')go()}
 }
 async function cloudInit(){
-  if(!sb){stat('Sin conexión a la nube (modo local)',1);return}
+  if(!sb){render();stat('Sin conexión a la nube (modo local)',1);return}
   const {data:{session}}=await sb.auth.getSession();
   if(!session)return cloudLogin();
-  cloudPull();
+  // Cuenta sin permiso: regresa al selector sin cerrar la sesión ni mostrar la copia de este equipo
+  const ac=await sb.from('acceso_apps').select('rol').eq('app','aportaciones');
+  if(!ac.error&&!ac.data.length){alert('Tu cuenta no tiene acceso a Aportaciones.');location.replace('../');return}
+  render();cloudPull();
 }
 async function cloudPull(){
   stat('Sincronizando…');
