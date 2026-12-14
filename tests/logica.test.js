@@ -49,9 +49,15 @@ t('save: guarda en localStorage (clave aportes)', () => { const B = crear(demo()
 t('delPay y delExp: eliminan solo el registro indicado', () => { const B = crear(demo()); B.run("V.pid='p1'"); B.run("delPay('x1')"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects[0].pays.map(x=>x.id))')), ['x2', 'x3']); B.run("delExp('g1')"); assert.strictEqual(B.run('db.projects[0].exps.length'), 0) });
 t('delProj: elimina el proyecto abierto y regresa a la portada', () => { const B = crear(demo()); B.run("V.pid='p2';delProj()"); assert.deepStrictEqual(JSON.parse(B.run('JSON.stringify(db.projects.map(p=>p.id))')), ['p1']); assert.strictEqual(B.run('V.pid'), null) });
 t('sin conexión a Supabase (sb nulo) la app no se rompe: cloudInit avisa modo local', () => { const B = crear(demo()); assert.strictEqual(B.run('sb'), null) });
+t('cuenta sin permiso: regresa al selector, no pinta la copia local ni cierra la sesión', async () => {
+  const idas = []; let salio = false;
+  const q = { select() { return q }, eq() { return Promise.resolve({ data: [], error: null }) } };
+  const B = crear(demo(), null, { location: { replace: u => idas.push(u) }, supabase: { createClient: () => ({ auth: { getSession: async () => ({ data: { session: {} } }), signOut: async () => { salio = true } }, from: () => q }) } });
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepStrictEqual(idas, ['../']); assert.strictEqual(B.app.innerHTML, ''); assert.strictEqual(salio, false) });
 // ---- Lista compartida de personas (tabla "personas"): Supabase simulado en memoria
 function fakeSb(personas, datos) {
-  const tablas = { personas, ap_datos: [{ id: 1, json: datos, version: 1 }], ap_respaldos: [] }, log = [];
+  const tablas = { personas, ap_datos: [{ id: 1, json: datos, version: 1 }], ap_respaldos: [], acceso_apps: [{ app: 'aportaciones', rol: 'dueno' }] }, log = [];
   const q = tabla => { let op = 'select', filtros = [], payload = null, uno = false;
     const b = { select() { return b }, insert(o) { op = 'insert'; payload = o; return b }, update(o) { op = 'update'; payload = o; return b },
       eq(c, v) { filtros.push(r => r[c] === v); return b }, order() { return b }, range() { return b }, in() { return b }, delete() { return b }, single() { uno = true; return b },
