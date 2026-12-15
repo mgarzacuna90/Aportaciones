@@ -13,7 +13,9 @@ function save(){try{localStorage.setItem('aportes',JSON.stringify(db))}catch(x){
 const pname=id=>(db.people.find(p=>p.id===id)||{name:'(eliminado)'}).name;
 const P=()=>db.projects.find(p=>p.id===V.pid);
 const paid=(p,id)=>p.pays.filter(a=>a.pid===id).reduce((s,a)=>s+ +a.amt,0);
-const owe=(p,id)=>Math.max(0,p.quota-paid(p,id));
+const quotaOf=(p,id)=>p.adj&&p.adj[id]!=null?+p.adj[id]:p.quota;
+const owe=(p,id)=>Math.max(0,quotaOf(p,id)-paid(p,id));
+const expected=p=>p.members.reduce((s,id)=>s+quotaOf(p,id),0);
 const mem=p=>[...p.members].sort((a,b)=>es(pname(a),pname(b)));
 const tot=p=>({ab:p.pays.reduce((s,a)=>s+ +a.amt,0),ga:p.exps.reduce((s,a)=>s+ +a.amt,0)});
 const bal=n=>`<span class="${n>=0?'ok':'bad'}">${n>=0?'+':'−'}${m(Math.abs(n))}</span>`;

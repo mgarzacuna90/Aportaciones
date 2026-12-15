@@ -1,7 +1,11 @@
 const OV=[];
-function openOv(o){document.body.appendChild(o);OV.push(o);try{history.pushState({ov:1},'')}catch(x){}}
-function closeOv(o){const i=OV.indexOf(o);if(i>=0)OV.splice(i,1);o.remove()}
-addEventListener('popstate',()=>{const o=OV.pop();if(o)o.remove()});
+let HP=0,SKIP=0;
+function openOv(o){document.body.appendChild(o);OV.push(o);try{history.pushState({ov:1},'');o._h=1}catch(x){}}
+function closeOv(o){const i=OV.indexOf(o);if(i>=0)OV.splice(i,1);o.remove();if(o._h){o._h=0;SKIP++;try{history.back()}catch(x){SKIP--}}}
+addEventListener('popstate',()=>{if(SKIP>0){SKIP--;return}const o=OV.pop();if(o){o._h=0;o.remove();return}if(V.pid){HP=0;V.pid=null;render()}});
+function ensurePr(){if(V.pid&&!HP&&!OV.length){try{history.pushState({pr:1},'');HP=1}catch(x){}}}
+function openProj(id){V.pid=id;V.pt='res';ensurePr();render()}
+function leaveProj(){V.pid=null;if(HP){HP=0;SKIP++;try{history.back()}catch(x){SKIP--}}}
 function img(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.6))};i.onerror=()=>res('');i.src=r.result};r.readAsDataURL(file)})}
 
 function sheet(title,fields,cb){
