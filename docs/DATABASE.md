@@ -23,9 +23,11 @@ Una sola política por tabla («solo cuenta aportaciones»): permite todo (`ALL`
                pays:[{id, pid, amt, date, img}],          // abonos (pid = persona)
                exps:[{id, date, amt, desc, img}],         // gastos
                tasks:[{id, text, done, date?}],
-               pendingExps:[{id, text, amt, date}] } ] }  // gastos pendientes
+               pendingExps:[{id, text, amt, date}],  // gastos pendientes (ya no se crean desde Tareas)
+               doneTasks:[{id, text, date}],  // tareas terminadas sin gasto
+               quota0?, adj?:{idPersona:monto}, ajustes?:[{id, date, pid, from, to, note}] } ] }  // cooperación inicial, individual e historial (pid vacío = general)
 ```
-`img` es una imagen JPEG en base64 (máximo 800 px, calidad 0.6) guardada dentro del propio JSON. Los ids son cadenas aleatorias de 7 caracteres. `tasks` y `pendingExps` pueden faltar en proyectos antiguos (el código lo tolera).
+`img` es una imagen JPEG en base64 (máximo 800 px, calidad 0.6) guardada dentro del propio JSON. Los ids son cadenas aleatorias de 7 caracteres. `tasks`, `pendingExps`, `doneTasks`, `quota0`, `adj` y `ajustes` pueden faltar en proyectos antiguos (el código lo tolera).
 
 ## Tabla compartida `personas` (la usa esta app desde la V3)
 Columnas que usa Aportaciones: `id` (uuid), `nombre`, `telefono` (10 dígitos o vacío), `activo`, `id_aportaciones` (el id que la persona tiene en este JSON). Solo las cuentas con rol `dueno` en `acceso_apps` la leen y editan; no se borra, se desactiva. En el JSON, cada persona lleva además `pid` (su `id` en `personas`). Una persona creada desde otra app llega con `id = pid`.
