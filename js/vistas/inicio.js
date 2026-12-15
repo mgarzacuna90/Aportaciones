@@ -3,7 +3,7 @@ function debts(){const d={};db.projects.forEach(p=>p.members.forEach(id=>{const 
 
 function home(){
   const L=db.projects.map(p=>{const t=tot(p),pe=mem(p).filter(id=>owe(p,id)>0);
-    return `<div class="row clk" onclick="V.pid='${p.id}';V.pt='res';render()"><div style="min-width:0"><div>${e(p.name)}</div><div class="mu">${p.members.length} participantes · ${pe.length?pe.length+' pendientes':'todos al corriente'}</div>${pe.length?`<div class="mu pn">${e(pe.map(pname).join(', '))}</div>`:''}</div><div>${bal(t.ab-t.ga)}</div></div>`}).join('');
+    return `<div class="row clk" onclick="openProj('${p.id}')"><div style="min-width:0"><div>${e(p.name)}</div><div class="mu">${p.members.length} participantes · ${pe.length?pe.length+' pendientes':'todos al corriente'}</div>${pe.length?`<div class="mu pn">${e(pe.map(pname).join(', '))}</div>`:''}</div><div>${bal(t.ab-t.ga)}</div></div>`}).join('');
   const D=debts().map(x=>`<div class="row clk" style="flex-wrap:wrap" onclick="V.open=V.open==='${x.id}'?'':'${x.id}';render()"><span>${e(pname(x.id))}</span><span class="bad">${m(x.t)}</span>${V.open===x.id?`<div style="width:100%">${x.l.map(y=>`<div class="mu" style="display:flex;justify-content:space-between;padding:4px 0 0 10px"><span>${e(y.n)}</span><span>${m(y.a)}</span></div>`).join('')}</div>`:''}</div>`).join('');
   return `<h1>Aportaciones</h1>
   <div class="grid-2">
